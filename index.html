@@ -1156,7 +1156,7 @@ function buildCard(conf,gc){
   });
   h+='</div>';
   if(conf.pastDeadlines&&conf.pastDeadlines.length){
-    h+='<div class="pastdl"><h3>历年截稿（北京时间）</h3><table><tr><th>届次</th><th>批次</th><th>截稿</th></tr>';
+    h+='<details class="history pastdl"><summary>历年截稿（北京时间）</summary><table><tr><th>届次</th><th>批次</th><th>截稿</th></tr>';
     conf.pastDeadlines.forEach(r=>{
       h+='<tr><td>'+esc(r.edition)+'</td><td>'+esc(r.track)+'</td><td>'+fmtLocal(deadlineInstant({submission:r.submission,time:"23:59",tz:"AoE"}))+'</td></tr>';
     });
@@ -1166,7 +1166,7 @@ function buildCard(conf,gc){
     h+='</table>';
     var notes=(conf.predicted||[]).map(x=>x.note).filter(Boolean);
     if(notes.length) h+='<div class="note">预测依据：'+esc(notes[0])+'。非官方日期，以官网为准。</div>';
-    h+='</div>';
+    h+='</details>';
   }
   if(conf.history&&conf.history.length){
     h+='<details class="history"><summary>历年录用统计</summary><table><tr><th>年份</th><th>录用论文数</th></tr>';
