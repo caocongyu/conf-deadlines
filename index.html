@@ -59,6 +59,7 @@
   .info{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;margin-top:8px}
   .info .k{color:var(--muted);white-space:nowrap}
   .info .v{color:var(--text)}
+  .info .v.links{display:flex;flex-direction:column;gap:4px}
   .info a{color:var(--se);text-decoration:none;word-break:break-all}
   .info a:hover{text-decoration:underline}
   .card.sec .info a{color:var(--sec)}
@@ -506,7 +507,10 @@ window.CONF_DATA = {
               "conf_start": "2027-10-11",
               "conf_end": "2027-10-15",
               "location": "Atlanta, USA",
-              "website": "https://github.com/ACM-CCS-2027/CfP/blob/main/CfP.md",
+              "website": [
+                "https://www.sigsac.org/ccs/CCS2027/",
+                "https://github.com/ACM-CCS-2027/CfP/blob/main/CfP.md"
+              ],
               "cycles": [
                 {
                   "track": "Cycle 1",
@@ -1073,6 +1077,13 @@ window.CONF_DATA = {
 <script id="app">
 const TZ_OFFSETS = {"AoE":-12,"UTC":0,"EDT":-4,"EST":-5,"PDT":-7,"PST":-8,"CET":1,"CEST":2,"JST":9,"SGT":8,"CST":8};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function websiteLinks(ed){
+  var raw=ed&&ed.website;
+  var list=Array.isArray(raw)?raw:(raw?[raw]:[]);
+  return list.filter(Boolean).map(function(u){
+    return '<a href="'+esc(u)+'" target="_blank">'+esc(u)+'</a>';
+  }).join("");
+}
 function deadlineInstant(cycle){
   if(!cycle||!cycle.submission) return null;
   const t = cycle.time || "23:59";
@@ -1134,7 +1145,7 @@ function buildCard(conf,gc){
   h+='<div class="info"><span class="k">届次</span><span class="v">'+esc(ed.edition)+'</span>';
   h+='<span class="k">会议时间</span><span class="v">'+esc(ed.conf_dates_text)+'</span>';
   h+='<span class="k">会议地点</span><span class="v">'+esc(ed.location)+'</span>';
-  h+='<span class="k">官网</span><span class="v"><a href="'+esc(ed.website)+'" target="_blank">'+esc(ed.website)+'</a></span></div>';
+  h+='<span class="k">官网</span><span class="v links">'+websiteLinks(ed)+'</span></div>';
   h+='<div class="cycles">';
   (ed.cycles||[]).filter(function(cy){return cycleIsMain(cy,ed.cycles)}).forEach(cy=>{
     var badge=cy.status==="open"?"open":cy.status==="closed"?"closed":"tba";
