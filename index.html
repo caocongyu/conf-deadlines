@@ -1159,7 +1159,8 @@ function buildCard(conf,gc){
   });
   h+='</div>';
   if(conf.pastDeadlines&&conf.pastDeadlines.length){
-    h+='<details class="history pastdl"><summary>历年截稿（北京时间）</summary><table><tr><th>届次</th><th>批次</th><th>截稿</th></tr>';
+    var hasPred=(conf.predicted||[]).some(function(p){return p.submission});
+    h+='<details class="history pastdl"'+(hasPred?" open":"")+'><summary>历年截稿（北京时间）</summary><table><tr><th>届次</th><th>批次</th><th>截稿</th></tr>';
     conf.pastDeadlines.forEach(r=>{
       h+='<tr><td>'+esc(r.edition)+'</td><td>'+esc(r.track)+'</td><td>'+fmtLocal(deadlineInstant({submission:r.submission,time:"23:59",tz:"AoE"}))+'</td></tr>';
     });
