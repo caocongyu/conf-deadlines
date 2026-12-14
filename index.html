@@ -49,6 +49,8 @@
   .countdown .big .u{font-size:14px;font-weight:600;color:var(--muted);margin:0 4px}
   .countdown .sub{font-size:12px;color:var(--muted);margin-top:6px}
   .countdown .sub b{color:var(--text)}
+  .countdown .dates{margin-top:8px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);text-align:left}
+  .countdown .dates b{color:var(--text);font-weight:650}
   .u7 .big{color:var(--red);animation:pulse 1.2s infinite}
   .u30 .big{color:var(--orange)}
   .u90 .big{color:var(--yellow)}
@@ -121,7 +123,7 @@
 </div>
 <script id="data">
 window.CONF_DATA = {
-  "last_updated": "2026-12-02",
+  "last_updated": "2026-12-14",
   "groups": [
     {
       "id": "se",
@@ -361,7 +363,10 @@ window.CONF_DATA = {
               "conf_start": "2027-09-07",
               "conf_end": "2027-09-10",
               "location": "Singapore",
-              "website": "https://conf.researchr.org/home/issta-2027",
+              "website": [
+                "https://conf.researchr.org/home/issta-2027",
+                "https://conf.researchr.org/track/issta-2027/issta-2027-research-papers"
+              ],
               "cycles": [
                 {
                   "track": "Research",
@@ -394,6 +399,7 @@ window.CONF_DATA = {
             {
               "edition": "ISSTA 2027",
               "track": "Research",
+              "abstract": "2027-01-08",
               "submission": "2027-01-11"
             }
           ]
@@ -579,11 +585,13 @@ window.CONF_DATA = {
             {
               "edition": "CCS 2027",
               "track": "Cycle 1",
+              "abstract": "2027-01-11",
               "submission": "2027-01-15"
             },
             {
               "edition": "CCS 2027",
               "track": "Cycle 2",
+              "abstract": "2027-04-12",
               "submission": "2027-04-19"
             }
           ],
@@ -1130,11 +1138,34 @@ function nextPredicted(conf){
   return null;
 }
 function uClass(days,k){if(k==="tba")return"utba";if(k==="closed")return"uclosed";if(days<=7)return"u7";if(days<=30)return"u30";if(days<=90)return"u90";return"ufar"}
+function showsBothDeadlines(conf){return conf.key==="issta"||conf.key==="ccs"}
+function fieldInstant(cycle, field){
+  if(!cycle||!cycle[field]) return null;
+  return deadlineInstant(Object.assign({}, cycle, {submission:cycle[field]}));
+}
+function deadlineCell(r){
+  var paper=r.submission?fmtLocal(deadlineInstant({submission:r.submission,time:"23:59",tz:"AoE"})):"TBA";
+  if(!r.abstract) return paper;
+  var abs=fmtLocal(deadlineInstant({submission:r.abstract,time:"23:59",tz:"AoE"}));
+  return "摘要截止 "+abs+"<br>论文截止 "+paper;
+}
 
 function buildCard(conf,gc){
   var ed=pickEdition(conf),p=pickPrimary(ed),cyc=p.c,kind=p.k;
-  var target, label, mode;
-  if(kind==="open"){target=deadlineInstant(cyc);label="距截稿还剩（"+cyc.track+"）";mode="dl"}
+  var target, label, mode, abstractAt=null, paperAt=null;
+  var dual=showsBothDeadlines(conf)&&cyc&&cyc.abstract&&cyc.submission;
+  if(kind==="open"){
+    paperAt=deadlineInstant(cyc);
+    abstractAt=dual?fieldInstant(cyc,"abstract"):null;
+    if(dual&&abstractAt&&abstractAt.getTime()>Date.now()){
+      target=abstractAt;label="距摘要截止还剩（"+cyc.track+"）";
+    }else if(dual){
+      target=paperAt;label="距论文截止还剩（"+cyc.track+"）";
+    }else{
+      target=paperAt;label="距截稿还剩（"+cyc.track+"）";
+    }
+    mode="dl";
+  }
   else {
     var np=nextPredicted(conf);
     if(np){target=np.t;label="距预测截稿还剩（"+np.p.edition+" "+np.p.track+"）";mode="pred"}
@@ -1153,7 +1184,9 @@ function buildCard(conf,gc){
   (ed.cycles||[]).filter(function(cy){return cycleIsMain(cy,ed.cycles)}).forEach(cy=>{
     var badge=cy.status==="open"?"open":cy.status==="closed"?"closed":"tba";
     var dtxt=cy.submission?("截稿 "+fmtLocal(deadlineInstant(cy))):"截稿 TBA";
-    if(cy.abstract) dtxt=(cy.abstract_label||"摘要")+" "+fmtLocal(deadlineInstant({...cy,submission:cy.abstract}))+" · "+dtxt;
+    if(showsBothDeadlines(conf)&&cy.abstract&&cy.submission){
+      dtxt="摘要截止 "+fmtLocal(fieldInstant(cy,"abstract"))+" · 论文截止 "+fmtLocal(deadlineInstant(cy));
+    }else if(cy.abstract) dtxt=(cy.abstract_label||"摘要")+" "+fmtLocal(deadlineInstant({...cy,submission:cy.abstract}))+" · "+dtxt;
     if(cy.notification) dtxt+=" · 通知 "+fmtDate(cy.notification);
     h+='<div class="cycle"><span class="t">'+esc(cy.track)+'</span><span class="d">'+dtxt+'</span><span class="badge '+badge+'">'+(cy.status==="open"?"可投":cy.status==="closed"?"已截止":"待公布")+'</span></div>';
   });
@@ -1162,7 +1195,7 @@ function buildCard(conf,gc){
     var hasPred=(conf.predicted||[]).some(function(p){return p.submission});
     h+='<details class="history pastdl"'+(hasPred?" open":"")+'><summary>历年截稿（北京时间）</summary><table><tr><th>届次</th><th>批次</th><th>截稿</th></tr>';
     conf.pastDeadlines.forEach(r=>{
-      h+='<tr><td>'+esc(r.edition)+'</td><td>'+esc(r.track)+'</td><td>'+fmtLocal(deadlineInstant({submission:r.submission,time:"23:59",tz:"AoE"}))+'</td></tr>';
+      h+='<tr><td>'+esc(r.edition)+'</td><td>'+esc(r.track)+'</td><td>'+deadlineCell(r)+'</td></tr>';
     });
     (conf.predicted||[]).forEach(r=>{
       h+='<tr><td class="pred">'+esc(r.edition)+'</td><td class="pred">'+esc(r.track)+' · 预测</td><td class="pred">'+fmtLocal(deadlineInstant({submission:r.submission,time:"23:59",tz:"AoE"}))+'</td></tr>';
@@ -1178,7 +1211,7 @@ function buildCard(conf,gc){
     h+='</table><div class="note">录用数来源：各会议官网 Accepted Papers 页面（主会/Research Track，不含 workshop/poster）。数据截至 2026-06-24。<br>投稿数多数会议不公布，故不列。</div></details>';
   }
   h+='</div>';
-  return {html:h, target:target, label:label, mode:mode, kind:kind, accepted:latestAccepted(conf)};
+  return {html:h, target:target, label:label, mode:mode, kind:kind, accepted:latestAccepted(conf), abstractAt:abstractAt, paperAt:paperAt};
 }
 function latestAccepted(conf){
   var rows=(conf.history||[]).filter(function(r){return r.accepted!=null});
@@ -1222,7 +1255,7 @@ function renderOnce(){
     root.insertAdjacentHTML("beforeend",gh);
     var grid=document.getElementById("grid_"+g.id);
     var built=g.conferences.map(c=>buildCard(c,g.id));
-    built.forEach(b=>{var m=b.html.match(/data-key="([^"]+)"/);var key=m[1];CARDS[key]={target:b.target,label:b.label,mode:b.mode,kind:b.kind,accepted:b.accepted};grid.insertAdjacentHTML("beforeend",b.html)});
+    built.forEach(b=>{var m=b.html.match(/data-key="([^"]+)"/);var key=m[1];CARDS[key]={target:b.target,label:b.label,mode:b.mode,kind:b.kind,accepted:b.accepted,abstractAt:b.abstractAt,paperAt:b.paperAt};grid.insertAdjacentHTML("beforeend",b.html)});
   });
   applySort();
   tick();
@@ -1236,15 +1269,19 @@ function tick(){
     if(mode==="tba"||!target){el.className="countdown utba";el.innerHTML='<div class="label">'+esc(label)+'</div><div class="big">待公布</div>';return}
     var ms=target.getTime()-Date.now(),past=ms<0;ms=Math.abs(ms);
     var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),mi=Math.floor(ms%36e5/6e4);
+    var extra="";
+    if(info.abstractAt&&info.paperAt){
+      extra='<div class="dates"><div>摘要截止：<b>'+fmtLocal(info.abstractAt)+'</b></div><div>论文截止：<b>'+fmtLocal(info.paperAt)+'</b></div></div>';
+    }
     if(past){
       el.className="countdown uclosed";
-      el.innerHTML='<div class="label">'+esc(label)+'</div><div class="big">已截止</div><div class="sub">'+fmtLocal(target)+'</div>';return;
+      el.innerHTML='<div class="label">'+esc(label)+'</div><div class="big">已截止</div>'+(extra||('<div class="sub">'+fmtLocal(target)+'</div>'));return;
     }
     var uc=uClass(d,mode==="pred"?"open":mode);
     var big=d+'<span class="u">天</span>'+h+'<span class="u">时</span>'+mi+'<span class="u">分</span>';
-    var sub=(mode==="pred"?"预测截稿：":"截稿：")+fmtLocal(target)+(mode==="pred"?"（非官方）":"");
+    var sub=extra||('<div class="sub">'+(mode==="pred"?"预测截稿：":"截稿：")+fmtLocal(target)+(mode==="pred"?"（非官方）":"")+'</div>');
     el.className="countdown "+uc;
-    el.innerHTML='<div class="label">'+esc(label)+'</div><div class="big">'+big+'</div><div class="sub">'+sub+'</div>';
+    el.innerHTML='<div class="label">'+esc(label)+'</div><div class="big">'+big+'</div>'+sub;
   });
 }
 document.getElementById("sortDlAsc").onclick=function(){setSort("deadline","asc")};
